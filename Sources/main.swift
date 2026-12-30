@@ -16,6 +16,8 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panel: HistoryPanel!
     private var statusItem: NSStatusItem!
     private var eventMonitor: Any?
+    private var localMouseMonitor: Any?
+    private var globalMouseMonitor: Any?
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
     private var activationObserver: NSObjectProtocol?
@@ -55,7 +57,7 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         panelTimer?.cancel()
-        copyPreviewTimer?.invalidate()
+        stopCopyPreviewMonitoring()
         touchBarPreview.hide()
         permissionTimer?.invalidate()
         pasteShortcut.stop()
@@ -210,7 +212,7 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         guard let frame = screen?.visibleFrame else { return false }
         panelTimer?.cancel()
-        stopCopyPreviewTimer()
+        stopCopyPreviewMonitoring()
         target = destination
         panelGeneration += 1
         model.targetName = target?.localizedName
@@ -266,6 +268,18 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         RunLoop.main.add(timer, forMode: .common)
         copyPreviewTimer = timer
+
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        // Global monitors only receive events delivered to other applications.
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            self?.dismiss()
+        }
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            if let self, event.window !== self.panel, event.window?.parent !== self.panel {
+                self.dismiss()
+            }
+            return event
+        }
     }
 
     private func updateCopyPreview() {
@@ -277,9 +291,13 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func stopCopyPreviewTimer() {
+    private func stopCopyPreviewMonitoring() {
         copyPreviewTimer?.invalidate()
         copyPreviewTimer = nil
+        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
+        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
+        localMouseMonitor = nil
+        globalMouseMonitor = nil
     }
 
     private func useTouchBarClip(_ id: UUID) {
@@ -354,7 +372,7 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func dismiss(completion: (() -> Void)? = nil) {
         guard !closingPanel else { return }
-        stopCopyPreviewTimer()
+        stopCopyPreviewMonitoring()
         panelTimer?.cancel()
         panelTimer = nil
         pendingPaste = nil
@@ -421,7 +439,7 @@ final class PanoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func use(_ clip: Clip, paste: Bool) {
         guard !closingPanel else { return }
-        stopCopyPreviewTimer()
+        stopCopyPreviewMonitoring()
         touchBarPreview.hide()
         panelTimer?.cancel()
         pendingPaste = nil

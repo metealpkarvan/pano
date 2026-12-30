@@ -36,6 +36,7 @@ Derleme çıktısı `.build/Pano.app` yolundadır. Uygulama menü çubuğunda g�
 
 ### Önizleme ve yapıştırma
 
+- Kopyalama sonrası açılan önizlemeyi hemen kapatmak için panelin dışına tıkla. Aynı tıklama arkadaki uygulamada da çalışır.
 - **Ayarlar** penceresini paneldeki dişliden veya menü çubuğu simgesinin sağ tık menüsünden açabilirsin. Ekran önizlemesini ve fiziksel Touch Bar önizlemesini ayrı ayrı açıp kapatabilirsin. Süre **1–15 saniye** arasında seçilebilir ve varsayılan süre **2 saniyedir**. İmleç ekran panelinin üzerindeyken panel açık kalır.
 - **⌘V ile geçmişten seçim yap** açıksa ⌘V üç saniyeliğine kart seçmene olanak verir. Bir kart seçtiğinde yalnızca o öğe yapıştırılır. Süre dolduğunda veya ikinci kez ⌘V’ye bastığında güncel içerik yapıştırılır. **Esc** bekleyen işlemi iptal eder. Bu ayarı kapattığında ⌘V doğrudan yapıştırır.
 - Otomatik yapıştırma için panelde **Yapıştırma izni** üzerinden Erişilebilirlik iznini ver. macOS, ⌘V paneli için Giriş İzleme izni de isteyebilir. Uygulama menülerindeki Yapıştır komutu macOS’un varsayılan davranışını kullanır.
